@@ -73,3 +73,15 @@ La hoja de ruta y el análisis de diseño están en docs/.
 - Se refinó la geometría del personaje y la respuesta de movimiento en tierra.
 - Se revisó la tracción y la dirección del sedán.
 - El audio del motor ahora inicia desactivado y tiene un nivel más suave al activarlo.
+
+
+## Controles actualizados
+
+- **E:** entrar o salir del sedán cuando estés cerca.
+- **W:** acelerar hacia delante.
+- **S:** frenar y pasar a reversa.
+- **A / D:** girar.
+- **Espacio:** freno fuerte.
+- **Ratón:** mover la cámara.
+
+El sedán usa un controlador de conducción arcade con velocidad longitudinal, agarre lateral y giro progresivo. El tráfico de fondo y los peatones siguen rutas predefinidas para mantener el consumo de recursos moderado.
