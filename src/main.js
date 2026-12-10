@@ -129,7 +129,7 @@ function addPoliceCap(rig) {
 function createPedestrians(routes) {
   routes.slice(0, 10).forEach((route, index) => {
     const palette = { ...playerPalette[index % playerPalette.length] };
-    const isOfficer = index === 4 || index === 10;
+    const isOfficer = index === 4 || index === 8;
     if (isOfficer) {
       palette.jacket = 0x172b40;
       palette.shirt = 0xc1cbd0;
