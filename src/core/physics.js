@@ -8,7 +8,7 @@ export class PhysicsWorld {
     this.world.allowSleep = true;
     this.groundMaterial = new CANNON.Material('city-ground');
     this.vehicleMaterial = new CANNON.Material('vehicle');
-    this.world.defaultContactMaterial.friction = 0.72;
+    this.world.defaultContactMaterial.friction = 0.38;
     this.world.defaultContactMaterial.restitution = 0.02;
     this.world.addContactMaterial(new CANNON.ContactMaterial(
       this.groundMaterial, this.vehicleMaterial,
@@ -35,7 +35,7 @@ export class PhysicsWorld {
     const body = new CANNON.Body({
       mass: 78, material: this.groundMaterial,
       position: new CANNON.Vec3(x, y, z),
-      linearDamping: 0.08, angularDamping: 1
+      linearDamping: 0.025, angularDamping: 1
     });
     body.addShape(new CANNON.Sphere(0.31), new CANNON.Vec3(0, -0.62, 0));
     body.addShape(new CANNON.Cylinder(0.31, 0.31, 1.24, 10));

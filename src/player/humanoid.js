@@ -3,9 +3,9 @@ import * as THREE from 'three';
 function material(color, roughness = 0.82, metalness = 0) {
   return new THREE.MeshStandardMaterial({ color: color, roughness: roughness, metalness: metalness });
 }
-function ellipsoid(parent, name, position, scale, mat, segments = 18) {
+function ellipsoid(parent, name, position, scale, mat, segments = 28) {
   const mesh = new THREE.Mesh(
-    new THREE.SphereGeometry(1, segments, Math.max(10, Math.floor(segments * 0.72))),
+    new THREE.SphereGeometry(1, segments, Math.max(16, Math.floor(segments * 0.82))),
     mat
   );
   mesh.name = name;
@@ -19,7 +19,7 @@ function ellipsoid(parent, name, position, scale, mat, segments = 18) {
 function capsuleLimb(parent, name, length, radius, mat) {
   const group = new THREE.Group();
   group.name = name;
-  const geometry = new THREE.CapsuleGeometry(radius, Math.max(0.02, length - radius * 2), 5, 10);
+  const geometry = new THREE.CapsuleGeometry(radius, Math.max(0.02, length - radius * 2), 8, 16);
   const mesh = new THREE.Mesh(geometry, mat);
   mesh.position.y = -length / 2;
   mesh.castShadow = true;
@@ -92,7 +92,7 @@ export function createHumanoid(options = {}) {
     new THREE.Vector2(0.325, 1.52), new THREE.Vector2(0.205, 1.59),
     new THREE.Vector2(0.115, 1.62)
   ];
-  const torso = new THREE.Mesh(new THREE.LatheGeometry(profile, 24), jacketMat);
+  const torso = new THREE.Mesh(new THREE.LatheGeometry(profile, 40), jacketMat);
   torso.name = 'jacket-torso';
   torso.castShadow = true;
   torso.receiveShadow = true;
@@ -110,7 +110,7 @@ export function createHumanoid(options = {}) {
     seam.position.set(side * 0.205, 1.265, 0.216);
     root.add(seam);
   }
-  const neck = new THREE.Mesh(new THREE.CylinderGeometry(0.075, 0.09, 0.16, 14), skinMat);
+  const neck = new THREE.Mesh(new THREE.CylinderGeometry(0.075, 0.09, 0.16, 24), skinMat);
   neck.position.y = 1.67;
   neck.castShadow = true;
   root.add(neck);

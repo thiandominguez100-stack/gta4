@@ -174,6 +174,7 @@ function updatePlayer(deltaTime) {
   player.body.velocity.z = approach(
     player.body.velocity.z, direction.z * targetSpeed, (activeInput ? 24 : 16) * deltaTime
   );
+  if (activeInput) player.body.wakeUp();
 
   const grounded = player.body.position.y < 1.28 && player.body.velocity.y < 1.5;
   if (keys.has('Space') && grounded) {
