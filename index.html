@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#10171c">
+  <meta name="description" content="Bahía Esmeralda: prototipo original de mundo abierto 3D para navegador.">
+  <title>GTA4 — Bahía Esmeralda</title>
+  <link rel="stylesheet" href="./styles.css">
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
+        "cannon-es": "https://cdn.jsdelivr.net/npm/cannon-es@0.20.0/dist/cannon-es.js"
+      }
+    }
+  </script>
+</head>
+<body>
+  <canvas id="game-canvas" aria-label="Mundo 3D jugable"></canvas>
+  <div id="loading" class="loading-screen">
+    <div class="loading-card">
+      <div class="brand-mark">B<span>E</span></div>
+      <p class="eyebrow">OPEN WORLD · PROTOTIPO 0.1</p>
+      <h1>BAHÍA<br>ESMERALDA</h1>
+      <p id="loading-text">Preparando el mundo...</p>
+      <div class="loading-track"><span></span></div>
+    </div>
+  </div>
+
+  <main id="hud" aria-live="polite">
+    <section class="hud-brand">
+      <div class="hud-logo">BE<span>/</span>01</div>
+      <div>
+        <div class="eyebrow">BAHÍA ESMERALDA</div>
+        <div id="status-text" class="hud-status">CARGANDO CIUDAD</div>
+      </div>
+    </section>
+    <section class="hud-right">
+      <div class="clock-card">
+        <span class="eyebrow">HORA LOCAL</span>
+        <strong id="time-text">09:12</strong>
+      </div>
+      <canvas id="minimap" width="232" height="232" aria-label="Minimapa"></canvas>
+    </section>
+    <section class="objective-card">
+      <span class="eyebrow">OBJETIVO ACTUAL</span>
+      <strong id="objective-text">Llegá al puerto</strong>
+      <span class="objective-line"></span>
+      <span class="eyebrow">EXPLORACIÓN LIBRE</span>
+    </section>
+    <section class="bottom-hud">
+      <div class="speed-card">
+        <span class="eyebrow">VELOCIDAD</span>
+        <strong id="speed-text">A PIE</strong>
+      </div>
+      <p id="prompt-text">WASD · moverse | Ratón · cámara</p>
+      <button id="audio-toggle" class="audio-toggle" type="button">SONIDO: ON</button>
+    </section>
+  </main>
+
+  <div class="crosshair" aria-hidden="true"></div>
+  <div id="mobile-controls" aria-label="Controles táctiles">
+    <div class="mobile-pad">
+      <button data-control="KeyW" aria-label="Avanzar">▲</button>
+      <div>
+        <button data-control="KeyA" aria-label="Izquierda">◀</button>
+        <button data-control="KeyS" aria-label="Retroceder">▼</button>
+        <button data-control="KeyD" aria-label="Derecha">▶</button>
+      </div>
+    </div>
+    <div class="mobile-actions">
+      <button data-control="ShiftLeft">CORRER</button>
+      <button data-control="Space">SALTAR / FRENO</button>
+      <button data-control="KeyE">ENTRAR / SALIR</button>
+    </div>
+  </div>
+  <script type="module" src="./src/main.js"></script>
+</body>
+</html>
