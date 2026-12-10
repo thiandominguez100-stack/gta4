@@ -144,9 +144,9 @@ function updatePedestrians(deltaTime) {
       person.position.z += direction.z * person.speed * deltaTime;
       person.yaw = Math.atan2(direction.x, direction.z);
     }
-    person.rig.root.position.set(person.position.x, 0, person.position.z);
+    person.rig.root.position.set(person.position.x, 0.14, person.position.z);
     person.rig.root.rotation.y = person.yaw;
-    person.rig.baseY = 0;
+    person.rig.baseY = 0.14;
     updateHumanoid(person.rig, deltaTime, person.speed, elapsed + person.targetIndex, false);
   }
 }
@@ -175,7 +175,7 @@ function updatePlayer(deltaTime) {
     player.body.velocity.z, direction.z * targetSpeed, (activeInput ? 24 : 16) * deltaTime
   );
 
-  const grounded = player.body.position.y < 1.04 && player.body.velocity.y < 1.5;
+  const grounded = player.body.position.y < 1.28 && player.body.velocity.y < 1.5;
   if (keys.has('Space') && grounded) {
     player.body.velocity.y = 5.25;
     keys.delete('Space');
@@ -190,7 +190,7 @@ function updatePlayer(deltaTime) {
       deltaTime
     );
   }
-  player.rig.baseY = Math.max(0, player.body.position.y - 0.94);
+  player.rig.baseY = Math.max(0.14, player.body.position.y - 0.80);
   player.rig.root.position.set(player.body.position.x, player.rig.baseY, player.body.position.z);
   player.rig.root.rotation.y = playerYaw;
   updateHumanoid(player.rig, deltaTime, speed, elapsed, sprinting);
@@ -204,7 +204,7 @@ function updateVehicle(deltaTime) {
     - (keys.has('KeyA') || keys.has('ArrowLeft') ? 1 : 0);
 
   if (throttle !== 0) body.applyLocalForce(
-    new CANNON.Vec3(0, 0, -throttle * 10800), new CANNON.Vec3(0, 0, 0)
+    new CANNON.Vec3(0, 0, -throttle * 16800), new CANNON.Vec3(0, 0, 0)
   );
 
   const localVelocity = body.quaternion.inverse().vmult(body.velocity);
@@ -214,9 +214,14 @@ function updateVehicle(deltaTime) {
     body.velocity.x *= factor;
     body.velocity.z *= factor;
   }
-  const steerFactor = clamp(speed / 8, 0, 1);
-  const desiredYawRate = -steering * 0.82 * steerFactor * (localVelocity.z > 0 ? -1 : 1);
-  body.angularVelocity.y = approach(body.angularVelocity.y, desiredYawRate, 2.3 * deltaTime);
+  // Lateral grip keeps the sedan controllable instead of sliding sideways.
+  localVelocity.x *= Math.exp(-5.2 * deltaTime);
+  const correctedVelocity = body.quaternion.vmult(localVelocity);
+  body.velocity.x = correctedVelocity.x;
+  body.velocity.z = correctedVelocity.z;
+  const steerFactor = clamp(speed / 2.8, 0.22, 1);
+  const desiredYawRate = -steering * 1.12 * steerFactor * (localVelocity.z > 0.15 ? -1 : 1);
+  body.angularVelocity.y = desiredYawRate;
 
   const worldSpeed = Math.hypot(body.velocity.x, body.velocity.z);
   if (worldSpeed > 34) {

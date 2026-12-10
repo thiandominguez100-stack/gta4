@@ -5,7 +5,7 @@ export class AudioEngine {
     this.subOscillator = null;
     this.gain = null;
     this.filter = null;
-    this.enabled = true;
+    this.enabled = false;
   }
   async unlock() {
     if (!this.enabled) return;
@@ -14,16 +14,16 @@ export class AudioEngine {
       if (!AudioContextClass) return;
       this.context = new AudioContextClass();
       this.oscillator = this.context.createOscillator();
-      this.oscillator.type = 'sawtooth';
+      this.oscillator.type = 'sine';
       this.filter = this.context.createBiquadFilter();
       this.filter.type = 'lowpass';
-      this.filter.frequency.value = 170;
+      this.filter.frequency.value = 120;
       this.gain = this.context.createGain();
       this.gain.gain.value = 0;
       this.subOscillator = this.context.createOscillator();
       this.subOscillator.type = 'triangle';
       const subGain = this.context.createGain();
-      subGain.gain.value = 0.18;
+      subGain.gain.value = 0.035;
       this.oscillator.connect(this.filter);
       this.filter.connect(this.gain);
       this.gain.connect(this.context.destination);
@@ -38,10 +38,10 @@ export class AudioEngine {
     if (!this.context || !this.enabled || !this.gain) return;
     const now = this.context.currentTime;
     const normalized = Math.min(1, speed / 34);
-    this.oscillator.frequency.setTargetAtTime(42 + normalized * 135, now, 0.08);
-    this.subOscillator.frequency.setTargetAtTime(28 + normalized * 48, now, 0.1);
-    this.filter.frequency.setTargetAtTime(130 + normalized * 720, now, 0.12);
-    this.gain.gain.setTargetAtTime(0.012 + normalized * 0.032, now, 0.14);
+    this.oscillator.frequency.setTargetAtTime(48 + normalized * 82, now, 0.08);
+    this.subOscillator.frequency.setTargetAtTime(36 + normalized * 24, now, 0.1);
+    this.filter.frequency.setTargetAtTime(110 + normalized * 360, now, 0.12);
+    this.gain.gain.setTargetAtTime(0.002 + normalized * 0.009, now, 0.14);
   }
   setEnabled(enabled) {
     this.enabled = enabled;
