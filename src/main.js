@@ -127,7 +127,7 @@ function addPoliceCap(rig) {
 }
 
 function createPedestrians(routes) {
-  routes.slice(0, 14).forEach((route, index) => {
+  routes.slice(0, 10).forEach((route, index) => {
     const palette = { ...playerPalette[index % playerPalette.length] };
     const isOfficer = index === 4 || index === 10;
     if (isOfficer) {
@@ -250,6 +250,7 @@ function updateVehicle(deltaTime) {
   body.velocity.x = worldVelocity.x;
   body.velocity.z = worldVelocity.z;
   body.angularVelocity.set(0, drive.yawRate, 0);
+  vehicle.steeringAngle = steering * 0.38;
   body.wakeUp();
 
   const worldSpeed = Math.hypot(body.velocity.x, body.velocity.z);
@@ -260,10 +261,10 @@ function updateVehicle(deltaTime) {
 function createTrafficVehicles(routes) {
   const fleet = [
     { route: 0, offset: 0, speed: 8.2, color: 0x7b858b },
-    { route: 0, offset: 82, speed: 9.4, color: 0x526b76 },
-    { route: 0, offset: 174, speed: 7.8, color: 0x9a8065 },
-    { route: 1, offset: 0, speed: 9.8, police: true },
-    { route: 1, offset: 74, speed: 8.6, color: 0x52604f }
+    { route: 0, offset: 92, speed: 8.2, color: 0x526b76 },
+    { route: 0, offset: 184, speed: 8.2, color: 0x9a8065 },
+    { route: 1, offset: 0, speed: 8.6, police: true },
+    { route: 1, offset: 82, speed: 8.6, color: 0x52604f }
   ];
   for (const config of fleet) {
     const route = routes[config.route % routes.length];

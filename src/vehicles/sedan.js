@@ -70,7 +70,7 @@ export function syncSedan(vehicle, deltaTime) {
   for (let i = 0; i < vehicle.wheelGroups.length; i++) {
     const wheel = vehicle.wheelGroups[i];
     wheel.rotation.x += (speed * deltaTime) / 0.34;
-    if (i < 2) wheel.rotation.y = vehicle.steeringAngle || 0;
+    if (wheel.position.z < 0) wheel.rotation.y = vehicle.steeringAngle || 0;
   }
 }
 
@@ -130,8 +130,8 @@ export function createTrafficVehicle(scene, options = {}) {
 
   group.traverse((object) => {
     if (object.isMesh) {
-      object.castShadow = true;
-      object.receiveShadow = true;
+      object.castShadow = false;
+      object.receiveShadow = false;
     }
   });
   scene.add(group);
