@@ -37,9 +37,9 @@ export class PhysicsWorld {
       position: new CANNON.Vec3(x, y, z),
       linearDamping: 0.08, angularDamping: 1
     });
-    body.addShape(new CANNON.Sphere(0.29), new CANNON.Vec3(0, -0.43, 0));
-    body.addShape(new CANNON.Cylinder(0.29, 0.29, 0.86, 10));
-    body.addShape(new CANNON.Sphere(0.29), new CANNON.Vec3(0, 0.43, 0));
+    body.addShape(new CANNON.Sphere(0.31), new CANNON.Vec3(0, -0.62, 0));
+    body.addShape(new CANNON.Cylinder(0.31, 0.31, 1.24, 10));
+    body.addShape(new CANNON.Sphere(0.31), new CANNON.Vec3(0, 0.62, 0));
     body.fixedRotation = true;
     body.updateMassProperties();
     body.allowSleep = false;

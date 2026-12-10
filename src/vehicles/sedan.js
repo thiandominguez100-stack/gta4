@@ -33,7 +33,7 @@ export function createSedan(scene, physics, position = [8, 0.76, 3]) {
     part(group, new THREE.BoxGeometry(0.045, 0.07, 3.4), chrome, [side * 1.0, -0.04, 0], 'side-trim');
     for (const z of [-1.35, 1.35]) {
       const wheel = new THREE.Group();
-      wheel.position.set(side * 0.99, -0.29, z);
+      wheel.position.set(side * 0.99, -0.07, z);
       const tire = part(wheel, new THREE.CylinderGeometry(0.34, 0.34, 0.22, 18), rubber, [0, 0, 0], 'tire');
       tire.rotation.z = Math.PI / 2;
       const hub = part(wheel, new THREE.CylinderGeometry(0.17, 0.17, 0.235, 12), chrome, [0, 0, 0], 'wheel-hub');

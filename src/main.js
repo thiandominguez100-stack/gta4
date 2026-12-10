@@ -215,7 +215,7 @@ function updateVehicle(deltaTime) {
     body.velocity.z *= factor;
   }
   const steerFactor = clamp(speed / 8, 0, 1);
-  const desiredYawRate = steering * 0.82 * steerFactor * (localVelocity.z > 0 ? -1 : 1);
+  const desiredYawRate = -steering * 0.82 * steerFactor * (localVelocity.z > 0 ? -1 : 1);
   body.angularVelocity.y = approach(body.angularVelocity.y, desiredYawRate, 2.3 * deltaTime);
 
   const worldSpeed = Math.hypot(body.velocity.x, body.velocity.z);
@@ -224,7 +224,6 @@ function updateVehicle(deltaTime) {
     body.velocity.x *= scale;
     body.velocity.z *= scale;
   }
-  syncSedan(vehicle, deltaTime);
   audio.updateVehicle(worldSpeed);
   speedText.textContent = Math.round(worldSpeed * 3.6) + ' km/h';
 }
@@ -363,6 +362,11 @@ function setupInput() {
     const code = button.dataset.control;
     button.addEventListener('pointerdown', (event) => {
       event.preventDefault();
+      if (code === 'KeyE') {
+        if (activeVehicle) exitVehicle();
+        else enterVehicle();
+        return;
+      }
       keys.add(code);
       if (audio) audio.unlock();
     });
