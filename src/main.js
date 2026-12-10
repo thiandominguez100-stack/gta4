@@ -4,7 +4,7 @@ import { approach, clamp, dampAngle, normalizeXZ } from './core/math.js';
 import { createCity } from './world/city.js';
 import { createHumanoid, updateHumanoid } from './player/humanoid.js';
 import { createSedan, createTrafficVehicle, syncSedan } from './vehicles/sedan.js';
-import { stepDriveModel } from './vehicles/drive-model.js';
+import { stepDriveModel, readVehicleInput } from './vehicles/drive-model.js';
 import { AudioEngine } from './audio/audio.js';
 
 const canvas = document.querySelector('#game-canvas');
@@ -18,6 +18,7 @@ const timeText = document.querySelector('#time-text');
 const minimap = document.querySelector('#minimap');
 const mapContext = minimap.getContext('2d');
 const audioButton = document.querySelector('#audio-toggle');
+const vehicleActionButton = document.querySelector('#vehicle-action');
 
 let renderer, scene, camera, physics, city, player, vehicle, missionMarker, audio;
 let activeVehicle = false;
@@ -227,31 +228,29 @@ function updatePlayer(deltaTime) {
 
 function updateVehicle(deltaTime) {
   const body = vehicle.body;
-  const throttle = (keys.has('KeyW') || keys.has('ArrowUp') ? 1 : 0)
-    - (keys.has('KeyS') || keys.has('ArrowDown') ? 1 : 0);
-  const steering = (keys.has('KeyD') || keys.has('ArrowRight') ? 1 : 0)
-    - (keys.has('KeyA') || keys.has('ArrowLeft') ? 1 : 0);
-
-  // Read the car's velocity in its own coordinate system. The local -Z axis
-  // is forward, so the controller uses a positive forward-speed convention.
+  const input = readVehicleInput(keys);
   const localVelocity = body.quaternion.inverse().vmult(body.velocity);
   const drive = stepDriveModel({
     forwardSpeed: -localVelocity.z,
     lateralSpeed: localVelocity.x,
-    throttle,
-    steering,
+    throttle: input.throttle,
+    steering: input.steering,
     brake: keys.has('Space'),
     deltaTime
   });
 
-  localVelocity.x = drive.lateralSpeed;
-  localVelocity.z = -drive.forwardSpeed;
-  const worldVelocity = body.quaternion.vmult(localVelocity);
+  // Lock roll/pitch in the physics body and control yaw explicitly.
+  vehicle.heading = (vehicle.heading || 0) + drive.yawRate * deltaTime;
+  body.quaternion.setFromEuler(0, vehicle.heading, 0);
+  body.aabbNeedsUpdate = true;
+  body.angularVelocity.set(0, 0, 0);
+
+  const localDriveVelocity = { x: drive.lateralSpeed, y: body.velocity.y, z: -drive.forwardSpeed };
+  const worldVelocity = body.quaternion.vmult(localDriveVelocity);
   body.velocity.x = worldVelocity.x;
   body.velocity.z = worldVelocity.z;
-  body.angularVelocity.set(0, drive.yawRate, 0);
-  vehicle.steeringAngle = steering * 0.38;
   body.wakeUp();
+  vehicle.steeringAngle = input.steering * 0.38;
 
   const worldSpeed = Math.hypot(body.velocity.x, body.velocity.z);
   audio.updateVehicle(worldSpeed);
@@ -323,6 +322,7 @@ function enterVehicle() {
   }
   keys.delete('KeyE');
   vehicle.body.wakeUp();
+  vehicle.heading = 2 * Math.atan2(vehicle.body.quaternion.y, vehicle.body.quaternion.w);
   physics.removeBody(player.body);
   player.rig.root.visible = false;
   activeVehicle = true;
@@ -413,8 +413,11 @@ function updateHUD(deltaTime) {
   const hour = Math.floor(gameTime);
   const minute = Math.floor((gameTime - hour) * 60);
   timeText.textContent = String(hour).padStart(2, '0') + ':' + String(minute).padStart(2, '0');
+  const nearVehicle = nearestVehicleDistance() < VEHICLE_INTERACTION_DISTANCE;
+  vehicleActionButton.hidden = !activeVehicle && !nearVehicle;
+  vehicleActionButton.textContent = activeVehicle ? 'SALIR DEL SEDÁN · E' : 'ENTRAR AL SEDÁN · E';
   if (!activeVehicle) {
-    promptText.textContent = nearestVehicleDistance() < VEHICLE_INTERACTION_DISTANCE
+    promptText.textContent = nearVehicle
       ? 'E · entrar al sedán  |  WASD · moverse  |  SHIFT · correr  |  ESPACIO · saltar'
       : 'WASD · moverse  |  SHIFT · correr  |  ESPACIO · saltar  |  Ratón · cámara';
     speedText.textContent = 'A PIE';
@@ -472,6 +475,10 @@ function setupInput() {
     ['pointerup', 'pointercancel', 'pointerleave'].forEach((eventName) => {
       button.addEventListener(eventName, () => keys.delete(code));
     });
+  });
+  vehicleActionButton.addEventListener('click', () => {
+    if (activeVehicle) exitVehicle();
+    else enterVehicle();
   });
   audioButton.addEventListener('click', () => {
     audio.setEnabled(!audio.enabled);

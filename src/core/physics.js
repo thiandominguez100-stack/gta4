@@ -62,6 +62,9 @@ export class PhysicsWorld {
     });
     body.addShape(new CANNON.Box(new CANNON.Vec3(1.02, 0.42, 2.12)));
     body.addShape(new CANNON.Box(new CANNON.Vec3(0.79, 0.36, 0.95)), new CANNON.Vec3(0, 0.52, -0.12));
+    // Arcade controller manages yaw; prevent impulses from tipping the car.
+    body.fixedRotation = true;
+    body.updateMassProperties();
     body.allowSleep = false;
     this.world.addBody(body);
     return body;
