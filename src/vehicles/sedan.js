@@ -67,7 +67,11 @@ export function syncSedan(vehicle, deltaTime) {
   vehicle.group.quaternion.set(body.quaternion.x, body.quaternion.y, body.quaternion.z, body.quaternion.w);
   const speed = Math.hypot(body.velocity.x, body.velocity.z);
   vehicle.speed = speed;
-  for (const wheel of vehicle.wheelGroups) wheel.rotation.x += (speed * deltaTime) / 0.34;
+  for (let i = 0; i < vehicle.wheelGroups.length; i++) {
+    const wheel = vehicle.wheelGroups[i];
+    wheel.rotation.x += (speed * deltaTime) / 0.34;
+    if (i < 2) wheel.rotation.y = vehicle.steeringAngle || 0;
+  }
 }
 
 

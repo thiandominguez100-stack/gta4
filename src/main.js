@@ -1,10 +1,10 @@
 import * as THREE from 'three';
-import * as CANNON from 'cannon-es';
 import { PhysicsWorld } from './core/physics.js';
 import { approach, clamp, dampAngle, normalizeXZ } from './core/math.js';
 import { createCity } from './world/city.js';
 import { createHumanoid, updateHumanoid } from './player/humanoid.js';
 import { createSedan, createTrafficVehicle, syncSedan } from './vehicles/sedan.js';
+import { stepDriveModel } from './vehicles/drive-model.js';
 import { AudioEngine } from './audio/audio.js';
 
 const canvas = document.querySelector('#game-canvas');
@@ -32,7 +32,7 @@ let hudTimer = 0;
 const keys = new Set();
 const pedestrians = [];
 const trafficVehicles = [];
-const VEHICLE_INTERACTION_DISTANCE = 6.2;
+const VEHICLE_INTERACTION_DISTANCE = 8.0;
 const clock = new THREE.Clock();
 const targetCameraPosition = new THREE.Vector3();
 const cameraLookTarget = new THREE.Vector3();
@@ -232,32 +232,27 @@ function updateVehicle(deltaTime) {
   const steering = (keys.has('KeyD') || keys.has('ArrowRight') ? 1 : 0)
     - (keys.has('KeyA') || keys.has('ArrowLeft') ? 1 : 0);
 
-  if (throttle !== 0) body.applyLocalForce(
-    new CANNON.Vec3(0, 0, -throttle * 16800), new CANNON.Vec3(0, 0, 0)
-  );
-
+  // Read the car's velocity in its own coordinate system. The local -Z axis
+  // is forward, so the controller uses a positive forward-speed convention.
   const localVelocity = body.quaternion.inverse().vmult(body.velocity);
-  const speed = Math.abs(localVelocity.z);
-  if (keys.has('Space')) {
-    const factor = Math.exp(-4.2 * deltaTime);
-    body.velocity.x *= factor;
-    body.velocity.z *= factor;
-  }
-  // Lateral grip keeps the sedan controllable instead of sliding sideways.
-  localVelocity.x *= Math.exp(-5.2 * deltaTime);
-  const correctedVelocity = body.quaternion.vmult(localVelocity);
-  body.velocity.x = correctedVelocity.x;
-  body.velocity.z = correctedVelocity.z;
-  const steerFactor = clamp(speed / 2.8, 0.22, 1);
-  const desiredYawRate = -steering * 1.12 * steerFactor * (localVelocity.z > 0.15 ? -1 : 1);
-  body.angularVelocity.y = desiredYawRate;
+  const drive = stepDriveModel({
+    forwardSpeed: -localVelocity.z,
+    lateralSpeed: localVelocity.x,
+    throttle,
+    steering,
+    brake: keys.has('Space'),
+    deltaTime
+  });
+
+  localVelocity.x = drive.lateralSpeed;
+  localVelocity.z = -drive.forwardSpeed;
+  const worldVelocity = body.quaternion.vmult(localVelocity);
+  body.velocity.x = worldVelocity.x;
+  body.velocity.z = worldVelocity.z;
+  body.angularVelocity.set(0, drive.yawRate, 0);
+  body.wakeUp();
 
   const worldSpeed = Math.hypot(body.velocity.x, body.velocity.z);
-  if (worldSpeed > 34) {
-    const scale = 34 / worldSpeed;
-    body.velocity.x *= scale;
-    body.velocity.z *= scale;
-  }
   audio.updateVehicle(worldSpeed);
   speedText.textContent = Math.round(worldSpeed * 3.6) + ' km/h';
 }
@@ -321,7 +316,12 @@ function nearestVehicleDistance() {
 }
 
 function enterVehicle() {
-  if (activeVehicle || nearestVehicleDistance() > VEHICLE_INTERACTION_DISTANCE) return;
+  if (activeVehicle || nearestVehicleDistance() > VEHICLE_INTERACTION_DISTANCE) {
+    promptText.textContent = 'Acercate al sedán para entrar · E';
+    return;
+  }
+  keys.delete('KeyE');
+  vehicle.body.wakeUp();
   physics.removeBody(player.body);
   player.rig.root.visible = false;
   activeVehicle = true;
@@ -477,6 +477,7 @@ function setupInput() {
     audioButton.textContent = audio.enabled ? 'SONIDO: ON' : 'SONIDO: OFF';
   });
   window.addEventListener('blur', () => keys.clear());
+  document.addEventListener('visibilitychange', () => { if (document.hidden) keys.clear(); });
 }
 
 function animate() {
@@ -519,7 +520,7 @@ async function init() {
       rig: createHumanoid({ name: 'protagonist' })
     };
     scene.add(player.rig.root);
-    vehicle = createSedan(scene, physics, [4.8, 0.46, 0]);
+    vehicle = createSedan(scene, physics, [3.8, 0.46, 0]);
     createPedestrians(city.pedestrianRoutes);
     createTrafficVehicles(city.trafficRoutes);
     missionMarker = createMissionMarker(city.missionTarget);

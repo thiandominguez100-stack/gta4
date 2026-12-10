@@ -6,6 +6,6 @@
   "description": "Original browser-based open-world driving and exploration prototype.",
   "scripts": {
     "test": "node --test",
-    "check:syntax": "node --check src/main.js && node --check src/core/math.js && node --check src/core/physics.js && node --check src/world/city.js && node --check src/player/humanoid.js && node --check src/vehicles/sedan.js && node --check src/audio/audio.js"
+    "check:syntax": "node --check src/main.js && node --check src/core/math.js && node --check src/core/physics.js && node --check src/world/city.js && node --check src/player/humanoid.js && node --check src/vehicles/sedan.js && node --check src/audio/audio.js && node --check src/vehicles/drive-model.js"
   }
 }
