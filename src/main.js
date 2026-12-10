@@ -176,7 +176,7 @@ function updatePlayer(deltaTime) {
   );
   if (activeInput) player.body.wakeUp();
 
-  const grounded = player.body.position.y < 1.28 && player.body.velocity.y < 1.5;
+  const grounded = player.body.position.y < 1.30 && player.body.velocity.y < 1.5;
   if (keys.has('Space') && grounded) {
     player.body.velocity.y = 5.25;
     keys.delete('Space');
@@ -191,7 +191,7 @@ function updatePlayer(deltaTime) {
       deltaTime
     );
   }
-  player.rig.baseY = Math.max(0.14, player.body.position.y - 0.80);
+  player.rig.baseY = Math.max(0.14, player.body.position.y - 0.82);
   player.rig.root.position.set(player.body.position.x, player.rig.baseY, player.body.position.z);
   player.rig.root.rotation.y = playerYaw;
   updateHumanoid(player.rig, deltaTime, speed, elapsed, sprinting);
@@ -341,21 +341,33 @@ function updateHUD(deltaTime) {
   drawMinimap();
 }
 
+function normalizeKeyCode(event) {
+  const key = (event.key || '').toLowerCase();
+  const aliases = {
+    w: 'KeyW', a: 'KeyA', s: 'KeyS', d: 'KeyD',
+    arrowup: 'ArrowUp', arrowdown: 'ArrowDown',
+    arrowleft: 'ArrowLeft', arrowright: 'ArrowRight',
+    ' ': 'Space', shift: event.location === 2 ? 'ShiftRight' : 'ShiftLeft',
+    e: 'KeyE'
+  };
+  return aliases[key] || event.code;
+}
 function handleKeyDown(event) {
-  if (['Space', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(event.code)) event.preventDefault();
-  keys.add(event.code);
-  if (event.code === 'KeyE' && !event.repeat) {
+  const code = normalizeKeyCode(event);
+  if (['Space', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(code)) event.preventDefault();
+  if (code) keys.add(code);
+  if (code === 'KeyE' && !event.repeat) {
     if (activeVehicle) exitVehicle();
     else enterVehicle();
   }
   if (event.code === 'Escape' && document.pointerLockElement) document.exitPointerLock();
   if (audio) audio.unlock();
 }
-function handleKeyUp(event) { keys.delete(event.code); }
+function handleKeyUp(event) { const code = normalizeKeyCode(event); if (code) keys.delete(code); }
 
 function setupInput() {
-  window.addEventListener('keydown', handleKeyDown);
-  window.addEventListener('keyup', handleKeyUp);
+  document.addEventListener('keydown', handleKeyDown);
+  document.addEventListener('keyup', handleKeyUp);
   canvas.addEventListener('click', () => {
     if (!document.pointerLockElement && canvas.requestPointerLock) canvas.requestPointerLock();
   });

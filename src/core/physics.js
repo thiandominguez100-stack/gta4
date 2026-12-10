@@ -8,7 +8,12 @@ export class PhysicsWorld {
     this.world.allowSleep = true;
     this.groundMaterial = new CANNON.Material('city-ground');
     this.vehicleMaterial = new CANNON.Material('vehicle');
-    this.world.defaultContactMaterial.friction = 0.38;
+    this.playerMaterial = new CANNON.Material('player');
+    this.world.defaultContactMaterial.friction = 0.12;
+    this.world.addContactMaterial(new CANNON.ContactMaterial(
+      this.playerMaterial, this.groundMaterial,
+      { friction: 0.015, restitution: 0.0 }
+    ));
     this.world.defaultContactMaterial.restitution = 0.02;
     this.world.addContactMaterial(new CANNON.ContactMaterial(
       this.groundMaterial, this.vehicleMaterial,
@@ -33,13 +38,15 @@ export class PhysicsWorld {
 
   createPlayerBody(x = 0, y = 1, z = 0) {
     const body = new CANNON.Body({
-      mass: 78, material: this.groundMaterial,
+      mass: 78, material: this.playerMaterial,
       position: new CANNON.Vec3(x, y, z),
-      linearDamping: 0.025, angularDamping: 1
+      linearDamping: 0.0, angularDamping: 1
     });
-    body.addShape(new CANNON.Sphere(0.31), new CANNON.Vec3(0, -0.62, 0));
-    body.addShape(new CANNON.Cylinder(0.31, 0.31, 1.24, 10));
-    body.addShape(new CANNON.Sphere(0.31), new CANNON.Vec3(0, 0.62, 0));
+    // Three overlapping spheres form a stable rounded character collider.
+    // This avoids the flat cylinder edge snagging on the road/floor contact.
+    body.addShape(new CANNON.Sphere(0.36), new CANNON.Vec3(0, -0.56, 0));
+    body.addShape(new CANNON.Sphere(0.36), new CANNON.Vec3(0, 0, 0));
+    body.addShape(new CANNON.Sphere(0.36), new CANNON.Vec3(0, 0.56, 0));
     body.fixedRotation = true;
     body.updateMassProperties();
     body.allowSleep = false;
