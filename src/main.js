@@ -487,7 +487,7 @@ function animate() {
   if (activeVehicle) updateVehicle(deltaTime);
   else updatePlayer(deltaTime);
   physics.step(deltaTime);
-  if (activeVehicle) syncSedan(vehicle, deltaTime);
+  syncSedan(vehicle, deltaTime);
   updatePedestrians(deltaTime);
   updateTraffic(deltaTime);
   updateMission();

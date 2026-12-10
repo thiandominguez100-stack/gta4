@@ -57,6 +57,7 @@ export function createSedan(scene, physics, position = [8, 0.76, 3]) {
   part(group, new THREE.BoxGeometry(1.48, 0.045, 0.05), chrome, [0, -0.07, 2.13], 'rear-bumper');
   part(group, new THREE.BoxGeometry(0.72, 0.035, 0.015), chrome, [0, -0.02, -2.16], 'front-grille');
   const body = physics.createVehicleBody(position[0], position[1], position[2]);
+  group.position.set(position[0], position[1] + 0.045, position[2]);
   scene.add(group);
   return { group: group, body: body, wheelGroups: wheelGroups, speed: 0 };
 }
