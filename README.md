@@ -65,3 +65,11 @@ Las dependencias 3D se cargan desde jsDelivr, por lo que la primera versión nec
 Esta es una base jugable temprana, no un GTA IV completo ni un producto AAA. El personaje es una construcción procedural anatómica; todavía no usa un modelo humano profesional con captura de movimiento. La conducción utiliza un cuerpo rígido con fuerzas y giro simplificado; todavía no incorpora neumáticos con modelo de adherencia ni suspensión independiente por rueda. Los peatones siguen rutas simples; aún no tienen agendas, conversaciones ni percepción social avanzada. El objetivo actual es una prueba de exploración, no una campaña narrativa.
 
 La hoja de ruta y el análisis de diseño están en docs/.
+
+
+## Ajustes de jugabilidad (diciembre de 2026)
+
+- Se alineó la altura visual del personaje con su cápsula de colisión para evitar que los pies atraviesen el suelo.
+- Se refinó la geometría del personaje y la respuesta de movimiento en tierra.
+- Se revisó la tracción y la dirección del sedán.
+- El audio del motor ahora inicia desactivado y tiene un nivel más suave al activarlo.
