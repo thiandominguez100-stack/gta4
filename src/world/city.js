@@ -396,9 +396,26 @@ export function createCity(scene, physics) {
     }
   }
 
+
+  const trafficRoutes = [
+    [
+      new THREE.Vector3(-140, 0, -143),
+      new THREE.Vector3(143, 0, -143),
+      new THREE.Vector3(143, 0, 140),
+      new THREE.Vector3(-143, 0, 140)
+    ],
+    [
+      new THREE.Vector3(-70, 0, -73),
+      new THREE.Vector3(73, 0, -73),
+      new THREE.Vector3(73, 0, 70),
+      new THREE.Vector3(-73, 0, 70)
+    ]
+  ];
+
   const missionTarget = new THREE.Vector3(190, 0.2, 150);
   return {
     pedestrianRoutes: pedestrianRoutes,
+    trafficRoutes: trafficRoutes,
     missionTarget: missionTarget,
     counts: { buildings: buildingGroups.length, blocks: 36, districts: 4 }
   };

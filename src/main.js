@@ -4,7 +4,7 @@ import { PhysicsWorld } from './core/physics.js';
 import { approach, clamp, dampAngle, normalizeXZ } from './core/math.js';
 import { createCity } from './world/city.js';
 import { createHumanoid, updateHumanoid } from './player/humanoid.js';
-import { createSedan, syncSedan } from './vehicles/sedan.js';
+import { createSedan, createTrafficVehicle, syncSedan } from './vehicles/sedan.js';
 import { AudioEngine } from './audio/audio.js';
 
 const canvas = document.querySelector('#game-canvas');
@@ -31,6 +31,8 @@ let elapsed = 0;
 let hudTimer = 0;
 const keys = new Set();
 const pedestrians = [];
+const trafficVehicles = [];
+const VEHICLE_INTERACTION_DISTANCE = 6.2;
 const clock = new THREE.Clock();
 const targetCameraPosition = new THREE.Vector3();
 const cameraLookTarget = new THREE.Vector3();
@@ -106,26 +108,52 @@ function createMissionMarker(position) {
   return { group: group, ring: ring };
 }
 
+function addPoliceCap(rig) {
+  const capMaterial = new THREE.MeshStandardMaterial({ color: 0x17283a, roughness: 0.8 });
+  const brimMaterial = new THREE.MeshStandardMaterial({ color: 0x101b29, roughness: 0.75 });
+  const cap = new THREE.Mesh(new THREE.CylinderGeometry(0.145, 0.16, 0.075, 16), capMaterial);
+  cap.position.set(0, 2.045, 0.005);
+  cap.castShadow = true;
+  rig.root.add(cap);
+  const brim = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.025, 0.16), brimMaterial);
+  brim.position.set(0, 2.015, 0.105);
+  rig.root.add(brim);
+  const badge = new THREE.Mesh(
+    new THREE.CircleGeometry(0.045, 12),
+    new THREE.MeshStandardMaterial({ color: 0xd5b46d, metalness: 0.55, roughness: 0.42 })
+  );
+  badge.position.set(0.22, 1.36, 0.225);
+  rig.root.add(badge);
+}
+
 function createPedestrians(routes) {
-  routes.slice(2, 11).forEach((route, index) => {
-    const palette = playerPalette[index % playerPalette.length];
+  routes.slice(0, 14).forEach((route, index) => {
+    const palette = { ...playerPalette[index % playerPalette.length] };
+    const isOfficer = index === 4 || index === 10;
+    if (isOfficer) {
+      palette.jacket = 0x172b40;
+      palette.shirt = 0xc1cbd0;
+      palette.trousers = 0x192a3b;
+    }
     const rig = createHumanoid({
-      name: 'pedestrian-' + (index + 1),
+      name: isOfficer ? 'police-officer-' + index : 'pedestrian-' + (index + 1),
       skin: palette.skin,
       jacket: palette.jacket,
       shirt: palette.shirt,
       trousers: palette.trousers,
-      hair: index % 2 ? 0x29211d : 0x514034
+      hair: isOfficer ? 0x17283a : (index % 2 ? 0x29211d : 0x514034)
     });
+    if (isOfficer) addPoliceCap(rig);
     rig.root.scale.setScalar(0.92 + (index % 3) * 0.055);
     scene.add(rig.root);
     pedestrians.push({
       rig: rig,
       route: route,
       targetIndex: 1,
-      speed: 0.65 + (index % 4) * 0.16,
+      speed: 0.72 + (index % 4) * 0.13,
       position: route[0].clone(),
-      yaw: 0
+      yaw: 0,
+      isOfficer: isOfficer
     });
   });
 }
@@ -234,6 +262,58 @@ function updateVehicle(deltaTime) {
   speedText.textContent = Math.round(worldSpeed * 3.6) + ' km/h';
 }
 
+function createTrafficVehicles(routes) {
+  const fleet = [
+    { route: 0, offset: 0, speed: 8.2, color: 0x7b858b },
+    { route: 0, offset: 82, speed: 9.4, color: 0x526b76 },
+    { route: 0, offset: 174, speed: 7.8, color: 0x9a8065 },
+    { route: 1, offset: 0, speed: 9.8, police: true },
+    { route: 1, offset: 74, speed: 8.6, color: 0x52604f }
+  ];
+  for (const config of fleet) {
+    const route = routes[config.route % routes.length];
+    const car = createTrafficVehicle(scene, config);
+    car.route = route;
+    car.segmentIndex = 0;
+    car.distanceAlong = config.offset;
+    car.speed = config.speed;
+    car.isPolice = Boolean(config.police);
+    trafficVehicles.push(car);
+    updateTrafficVehicle(car, 0);
+  }
+}
+
+function updateTrafficVehicle(car, deltaTime) {
+  let start = car.route[car.segmentIndex];
+  let end = car.route[(car.segmentIndex + 1) % car.route.length];
+  let length = Math.hypot(end.x - start.x, end.z - start.z);
+  car.distanceAlong += car.speed * deltaTime;
+  while (car.distanceAlong >= length && length > 0) {
+    car.distanceAlong -= length;
+    car.segmentIndex = (car.segmentIndex + 1) % car.route.length;
+    start = car.route[car.segmentIndex];
+    end = car.route[(car.segmentIndex + 1) % car.route.length];
+    length = Math.hypot(end.x - start.x, end.z - start.z);
+  }
+  const t = length > 0 ? car.distanceAlong / length : 0;
+  const dx = end.x - start.x;
+  const dz = end.z - start.z;
+  car.group.position.set(start.x + dx * t, 0.055, start.z + dz * t);
+  car.group.rotation.y = Math.atan2(-dx, -dz);
+  for (const wheel of car.wheelGroups) {
+    wheel.rotation.x += (car.speed * deltaTime) / 0.31;
+  }
+  if (car.policeLights && car.policeLights.length) {
+    const pulse = Math.floor(elapsed * 4) % 2 === 0;
+    car.policeLights[0].visible = pulse;
+    car.policeLights[1].visible = !pulse;
+  }
+}
+
+function updateTraffic(deltaTime) {
+  for (const car of trafficVehicles) updateTrafficVehicle(car, deltaTime);
+}
+
 function nearestVehicleDistance() {
   const dx = player.body.position.x - vehicle.body.position.x;
   const dz = player.body.position.z - vehicle.body.position.z;
@@ -241,7 +321,7 @@ function nearestVehicleDistance() {
 }
 
 function enterVehicle() {
-  if (activeVehicle || nearestVehicleDistance() > 4.8) return;
+  if (activeVehicle || nearestVehicleDistance() > VEHICLE_INTERACTION_DISTANCE) return;
   physics.removeBody(player.body);
   player.rig.root.visible = false;
   activeVehicle = true;
@@ -333,7 +413,7 @@ function updateHUD(deltaTime) {
   const minute = Math.floor((gameTime - hour) * 60);
   timeText.textContent = String(hour).padStart(2, '0') + ':' + String(minute).padStart(2, '0');
   if (!activeVehicle) {
-    promptText.textContent = nearestVehicleDistance() < 4.8
+    promptText.textContent = nearestVehicleDistance() < VEHICLE_INTERACTION_DISTANCE
       ? 'E · entrar al sedán  |  WASD · moverse  |  SHIFT · correr  |  ESPACIO · saltar'
       : 'WASD · moverse  |  SHIFT · correr  |  ESPACIO · saltar  |  Ratón · cámara';
     speedText.textContent = 'A PIE';
@@ -409,6 +489,7 @@ function animate() {
   physics.step(deltaTime);
   if (activeVehicle) syncSedan(vehicle, deltaTime);
   updatePedestrians(deltaTime);
+  updateTraffic(deltaTime);
   updateMission();
   updateCamera(deltaTime);
   updateHUD(deltaTime);
@@ -438,8 +519,9 @@ async function init() {
       rig: createHumanoid({ name: 'protagonist' })
     };
     scene.add(player.rig.root);
-    vehicle = createSedan(scene, physics, [8.5, 0.44, 4.5]);
+    vehicle = createSedan(scene, physics, [4.8, 0.46, 0]);
     createPedestrians(city.pedestrianRoutes);
+    createTrafficVehicles(city.trafficRoutes);
     missionMarker = createMissionMarker(city.missionTarget);
     audio = new AudioEngine();
     setupInput();

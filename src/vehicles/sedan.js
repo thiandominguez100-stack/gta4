@@ -62,9 +62,73 @@ export function createSedan(scene, physics, position = [8, 0.76, 3]) {
 }
 export function syncSedan(vehicle, deltaTime) {
   const body = vehicle.body;
-  vehicle.group.position.set(body.position.x, body.position.y, body.position.z);
+  vehicle.group.position.set(body.position.x, body.position.y + 0.045, body.position.z);
   vehicle.group.quaternion.set(body.quaternion.x, body.quaternion.y, body.quaternion.z, body.quaternion.w);
   const speed = Math.hypot(body.velocity.x, body.velocity.z);
   vehicle.speed = speed;
   for (const wheel of vehicle.wheelGroups) wheel.rotation.x += (speed * deltaTime) / 0.34;
+}
+
+
+// Lightweight AI traffic cars are visual-only: their routes do not add rigid
+// bodies to the physics solver, keeping the browser game responsive.
+export function createTrafficVehicle(scene, options = {}) {
+  const police = Boolean(options.police);
+  const bodyMaterial = paint(options.color || (police ? 0xe7e9e8 : 0x647985), 0.42, 0.28);
+  const roofMaterial = paint(police ? 0x192c40 : 0x26343c, 0.38, 0.32);
+  const windowMaterial = new THREE.MeshStandardMaterial({
+    color: 0x243946, roughness: 0.2, metalness: 0.16, transparent: true, opacity: 0.84
+  });
+  const wheelGroups = [];
+  const group = new THREE.Group();
+  group.name = police ? 'ai-police-cruiser' : 'ai-traffic-car';
+
+  part(group, new THREE.BoxGeometry(1.92, 0.5, 4.05), bodyMaterial, [0, 0.48, 0], 'traffic-body');
+  part(group, new THREE.BoxGeometry(1.82, 0.18, 1.12), bodyMaterial, [0, 0.68, -1.36], 'traffic-hood');
+  part(group, new THREE.BoxGeometry(1.82, 0.17, 0.94), bodyMaterial, [0, 0.66, 1.48], 'traffic-trunk');
+  part(group, new THREE.BoxGeometry(1.55, 0.72, 1.9), roofMaterial, [0, 1.02, 0.02], 'traffic-roof');
+  part(group, new THREE.BoxGeometry(1.5, 0.48, 0.055), windowMaterial, [0, 1.0, -0.95], 'traffic-windshield');
+  part(group, new THREE.BoxGeometry(1.5, 0.46, 0.055), windowMaterial, [0, 0.99, 1.0], 'traffic-rear-glass');
+  for (const side of [-1, 1]) {
+    part(group, new THREE.BoxGeometry(0.055, 0.43, 1.35), windowMaterial, [side * 0.79, 1.02, 0.02], 'traffic-side-glass');
+    if (police) {
+      part(group, new THREE.BoxGeometry(0.055, 0.22, 1.48), roofMaterial,
+        [side * 0.966, 0.55, 0.05], 'police-door-stripe');
+    }
+    for (const z of [-1.32, 1.32]) {
+      const wheel = new THREE.Group();
+      wheel.position.set(side * 0.96, 0.32, z);
+      const tire = part(wheel, new THREE.CylinderGeometry(0.31, 0.31, 0.2, 16), rubber, [0, 0, 0], 'traffic-tire');
+      tire.rotation.z = Math.PI / 2;
+      const hub = part(wheel, new THREE.CylinderGeometry(0.145, 0.145, 0.215, 12), chrome, [0, 0, 0], 'traffic-hub');
+      hub.rotation.z = Math.PI / 2;
+      group.add(wheel);
+      wheelGroups.push(wheel);
+    }
+  }
+  const headlamp = new THREE.MeshStandardMaterial({ color: 0xe8e2d0, emissive: 0xffd9a0, emissiveIntensity: 0.5 });
+  const tailLamp = new THREE.MeshStandardMaterial({ color: 0x7e2023, emissive: 0x890b0e, emissiveIntensity: 0.35 });
+  for (const x of [-0.65, 0.65]) {
+    part(group, new THREE.BoxGeometry(0.38, 0.12, 0.045), headlamp, [x, 0.55, -2.04], 'traffic-headlight');
+    part(group, new THREE.BoxGeometry(0.36, 0.12, 0.045), tailLamp, [x, 0.55, 2.04], 'traffic-taillight');
+  }
+
+  const policeLights = [];
+  if (police) {
+    const bar = paint(0x111b25, 0.4, 0.45);
+    part(group, new THREE.BoxGeometry(0.78, 0.055, 0.2), bar, [0, 1.4, 0.02], 'police-lightbar');
+    const red = new THREE.MeshStandardMaterial({ color: 0xe53835, emissive: 0xff1717, emissiveIntensity: 1.2 });
+    const blue = new THREE.MeshStandardMaterial({ color: 0x286bd8, emissive: 0x164dff, emissiveIntensity: 1.2 });
+    policeLights.push(part(group, new THREE.BoxGeometry(0.28, 0.12, 0.17), red, [-0.23, 1.48, 0.02], 'police-red-light'));
+    policeLights.push(part(group, new THREE.BoxGeometry(0.28, 0.12, 0.17), blue, [0.23, 1.48, 0.02], 'police-blue-light'));
+  }
+
+  group.traverse((object) => {
+    if (object.isMesh) {
+      object.castShadow = true;
+      object.receiveShadow = true;
+    }
+  });
+  scene.add(group);
+  return { group, wheelGroups, policeLights, speed: 0 };
 }
